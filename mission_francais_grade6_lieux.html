@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission Français – Les lieux – 6e année</title>
+<style>
+:root{--navy:#183153;--blue:#2878c8;--pale:#eef6ff;--gold:#ffca55;--green:#198754;--red:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#eaf4ff,#fff8e8);color:#183153}
+.wrap{max-width:850px;margin:auto;padding:18px}
+header{background:#183153;color:white;border-radius:22px;padding:22px;text-align:center}
+header h1{margin:0 0 8px;font-size:clamp(24px,5vw,36px)}
+header p{margin:0;font-size:16px}
+.panel{background:white;border-radius:20px;padding:20px;margin-top:16px;box-shadow:0 5px 18px #18315318}
+h2{margin:0 0 14px;color:#183153}
+.stats{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;font-weight:bold}
+.stat{background:var(--pale);padding:10px 14px;border-radius:12px}
+button{border:0;border-radius:13px;padding:13px 17px;font-size:16px;font-weight:bold;cursor:pointer}
+.primary{background:var(--blue);color:white}
+.secondary{background:#e9f1fa;color:var(--navy)}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.option{background:#f3f7fc;border:2px solid #d7e4f2;color:#183153;min-height:58px}
+.option:disabled{cursor:default;opacity:1}
+.option.correct{background:#d8f4e3;border-color:var(--green)}
+.option.wrong{background:#ffe2df;border-color:var(--red)}
+.emoji{font-size:54px;text-align:center;margin:8px}
+.question{font-size:22px;font-weight:bold;text-align:center;line-height:1.4}
+.sub{color:#60758c;text-align:center;margin-top:6px}
+.feedback{text-align:center;font-weight:bold;min-height:28px;margin:12px 0}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hidden{display:none}
+.progress{height:10px;background:#e7edf5;border-radius:99px;overflow:hidden;margin:14px 0}
+.bar{height:100%;background:#ffbd3f;width:0%;transition:width .2s}
+.small{font-size:13px;color:#64748b;text-align:center}
+@media(max-width:520px){.options{grid-template-columns:1fr}.wrap{padding:12px}.panel{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>🗺️ Mission Français</h1>
+<p>Les lieux en ville – 6e année primaire</p>
+<p>Places in town • أماكن في المدينة</p>
+</header>
+
+<section class="panel" id="start">
+<h2>🎯 Prêt(e) pour la mission ?</h2>
+<p>Apprends les lieux de la ville, écoute les mots français et choisis la bonne réponse.</p>
+<div class="stats"><span class="stat">📍 3 missions</span><span class="stat">⭐ 12 questions</span><span class="stat">🔊 Prononciation française</span></div>
+<br><button class="primary" onclick="startGame()">Commencer / ابدأ</button>
+</section>
+
+<section class="panel hidden" id="game">
+<div class="stats"><span class="stat" id="mission">Mission 1</span><span class="stat" id="score">⭐ 0</span><span class="stat" id="count">1 / 12</span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="emoji" id="emoji">🏫</div>
+<div class="question" id="question"></div>
+<div class="sub" id="hint"></div>
+<div class="actions" style="margin-top:12px"><button class="secondary" onclick="speak()">🔊 Écouter le français</button></div>
+<div class="options" id="options"></div>
+<div class="feedback" id="feedback"></div>
+<div class="actions"><button class="primary hidden" id="next" onclick="nextQuestion()">Suivant / التالي</button></div>
+</section>
+
+<section class="panel hidden" id="end">
+<h2>🏆 Mission terminée !</h2>
+<div class="emoji">🎉</div>
+<p class="question" id="finalScore"></p>
+<p class="sub">Bravo ! Révise les mots et recommence pour améliorer ton score.</p>
+<div class="actions"><button class="primary" onclick="restart()">Rejouer / العب مرة أخرى</button></div>
+</section>
+<p class="small">Mission Français • Apprendre en s'amusant</p>
+</div>
+<script>
+const items = [
+ {fr:"l'école",en:"school",emoji:"🏫",ask:"What is the French word for school?"},
+ {fr:"l'hôpital",en:"hospital",emoji:"🏥",ask:"What is the French word for hospital?"},
+ {fr:"la pharmacie",en:"pharmacy",emoji:"💊",ask:"What is the French word for pharmacy?"},
+ {fr:"la boulangerie",en:"bakery",emoji:"🥖",ask:"What is the French word for bakery?"},
+ {fr:"le supermarché",en:"supermarket",emoji:"🛒",ask:"What is the French word for supermarket?"},
+ {fr:"la gare",en:"train station",emoji:"🚉",ask:"What is the French word for train station?"},
+ {fr:"la poste",en:"post office",emoji:"📮",ask:"What is the French word for post office?"},
+ {fr:"la banque",en:"bank",emoji:"🏦",ask:"What is the French word for bank?"},
+ {fr:"le musée",en:"museum",emoji:"🏛️",ask:"What is the French word for museum?"},
+ {fr:"le parc",en:"park",emoji:"🌳",ask:"What is the French word for park?"},
+ {fr:"le restaurant",en:"restaurant",emoji:"🍽️",ask:"What is the French word for restaurant?"},
+ {fr:"la bibliothèque",en:"library",emoji:"📚",ask:"What is the French word for library?"}
+];
+let order=[],index=0,score=0,locked=false;
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function startGame(){order=shuffle(items);index=0;score=0;document.getElementById('start').classList.add('hidden');document.getElementById('end').classList.add('hidden');document.getElementById('game').classList.remove('hidden');showQuestion()}
+function showQuestion(){
+ locked=false;let x=order[index];
+ document.getElementById('mission').textContent=index<4?'Mission 1 – Les lieux':index<8?'Mission 2 – Choisis': 'Mission 3 – Défi final';
+ document.getElementById('score').textContent='⭐ '+score;
+ document.getElementById('count').textContent=(index+1)+' / '+order.length;
+ document.getElementById('bar').style.width=(index/order.length*100)+'%';
+ document.getElementById('emoji').textContent=x.emoji;
+ document.getElementById('question').textContent=x.ask;
+ document.getElementById('hint').textContent='Choisis le bon mot français.';
+ document.getElementById('feedback').textContent='';
+ document.getElementById('next').classList.add('hidden');
+ let choices=shuffle([x,...shuffle(items.filter(y=>y.fr!==x.fr)).slice(0,3)]);
+ let box=document.getElementById('options');box.innerHTML='';
+ choices.forEach(c=>{let b=document.createElement('button');b.className='option';b.textContent=c.fr+'  —  '+c.en;b.onclick=()=>answer(b,c.fr===x.fr,x);box.appendChild(b)});
+}
+function answer(btn,ok,x){if(locked)return;locked=true;let buttons=[...document.querySelectorAll('.option')];buttons.forEach(b=>{b.disabled=true;if(b.textContent.startsWith(x.fr))b.classList.add('correct')});if(ok){score++;document.getElementById('feedback').textContent='✅ Bravo ! Correct !';}else{btn.classList.add('wrong');document.getElementById('feedback').textContent='❌ Bonne réponse : '+x.fr+' = '+x.en;}document.getElementById('score').textContent='⭐ '+score;document.getElementById('next').classList.remove('hidden');}
+function speak(){let x=order[index];if(!x)return;let u=new SpeechSynthesisUtterance(x.fr);u.lang='fr-FR';u.rate=.82;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function nextQuestion(){index++;if(index>=order.length){document.getElementById('game').classList.add('hidden');document.getElementById('end').classList.remove('hidden');document.getElementById('finalScore').textContent='Ton score : '+score+' / '+order.length+' ⭐';document.getElementById('bar').style.width='100%';}else showQuestion()}
+function restart(){document.getElementById('end').classList.add('hidden');startGame()}
+</script>
+</body>
+</html>
